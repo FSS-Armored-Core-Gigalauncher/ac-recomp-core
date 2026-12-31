@@ -3,8 +3,8 @@
 ## 1. Zero-API Static Release Feeds
 - Launcher never calls `api.github.com` (avoids 60 req/hr/IP unauthenticated rate limits).
 - Per-game manifest URL:
-  `https://github.com/<ORG>/<game-repo>/releases/latest/download/manifest.json`
-- Central catalog (`index.json` served via GitHub Pages on `ac-launcher`) lists enabled game IDs and feed URLs.
+  `https://github.com/FSS-Armored-Core-Gigalauncher/<game-repo>/releases/latest/download/manifest.json`
+- Central catalog (`index.json` served via GitHub Pages on `AC-Launcher`) lists enabled game IDs and feed URLs.
 - Manifests are signed offline (`ed25519` / `minisign`) with the public key embedded in `ac-launcher`.
 
 ## 2. Manifest v1 Schema

@@ -27,7 +27,10 @@ param(
     [string]$RexGlueRepoPath = "D:\AC-Recomp\rexglue-sdk",
     [int]$CinderAbi = 1,
     [int]$ConfigSchemaVersion = 1,
-    [string[]]$AcceptedXex = @()
+    [string[]]$AcceptedXex = @(),
+    [string]$ReleaseNotes = "",
+    [string]$SigningKeyPath = "",
+    [string]$MinisignKeyPath = ""
 )
 
 $ErrorActionPreference = "Stop"
@@ -89,7 +92,50 @@ $manifest = [ordered]@{
     }
     configSchemaVersion = $ConfigSchemaVersion
 }
+if (-not [string]::IsNullOrWhiteSpace($ReleaseNotes)) {
+    $manifest["releaseNotes"] = $ReleaseNotes
+}
 
 $json = $manifest | ConvertTo-Json -Depth 6
 [System.IO.File]::WriteAllText($OutPath, $json + "`n", (New-Object System.Text.UTF8Encoding($false)))
 Write-Host "MANIFEST_OK: $OutPath ($GameId v$Version, sha256=$sha256, size=$($zipFile.Length))" -ForegroundColor Green
+
+# Optional offline Ed25519 / Minisign signature generation (upload alongside manifest.json).
+if (-not [string]::IsNullOrWhiteSpace($MinisignKeyPath)) {
+    $minisignCmd = Get-Command minisign -ErrorAction SilentlyContinue
+    if (-not $minisignCmd) {
+        throw "minisign not found on PATH; cannot sign manifest with $MinisignKeyPath"
+    }
+    # Pure Ed25519 mode (no -H prehash) matching ac-launcher's RFC 8032 verifier.
+    & $minisignCmd.Source -S -s $MinisignKeyPath -m $OutPath -x "$OutPath.minisig"
+    if ($LASTEXITCODE -ne 0) {
+        throw "minisign failed with exit code $LASTEXITCODE"
+    }
+    Write-Host "MANIFEST_SIGNED (minisign): $OutPath.minisig" -ForegroundColor Green
+}
+elseif (-not [string]::IsNullOrWhiteSpace($SigningKeyPath)) {
+    if (-not (Test-Path $SigningKeyPath -PathType Leaf)) {
+        throw "Ed25519 PEM signing key not found: $SigningKeyPath"
+    }
+    $opensslCandidates = @(
+        (Get-Command openssl -ErrorAction SilentlyContinue | Select-Object -ExpandProperty Source -ErrorAction SilentlyContinue),
+        "C:\Program Files\Git\usr\bin\openssl.exe"
+    ) | Where-Object { $_ -and (Test-Path $_) }
+    $opensslExe = $opensslCandidates | Select-Object -First 1
+    if (-not $opensslExe) {
+        throw "openssl.exe not found; install Git for Windows or OpenSSL 3+ to sign with an Ed25519 PEM key."
+    }
+    $rawSigPath = "$OutPath.sig.bin"
+    & $opensslExe pkeyutl -sign -inkey $SigningKeyPath -rawin -in $OutPath -out $rawSigPath
+    if ($LASTEXITCODE -ne 0) {
+        throw "openssl Ed25519 signing failed with exit code $LASTEXITCODE"
+    }
+    $sigBytes = [System.IO.File]::ReadAllBytes($rawSigPath)
+    Remove-Item -Force $rawSigPath -ErrorAction SilentlyContinue
+    if ($sigBytes.Length -ne 64) {
+        throw "Expected 64-byte Ed25519 signature from openssl, got $($sigBytes.Length) bytes."
+    }
+    $sigHex = ([System.BitConverter]::ToString($sigBytes) -replace "-", "").ToLowerInvariant()
+    [System.IO.File]::WriteAllText("$OutPath.sig", $sigHex + "`n", (New-Object System.Text.UTF8Encoding($false)))
+    Write-Host "MANIFEST_SIGNED (ed25519): $OutPath.sig" -ForegroundColor Green
+}

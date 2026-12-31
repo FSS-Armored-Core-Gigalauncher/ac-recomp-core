@@ -14,6 +14,9 @@ if (DEFINED FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK AND NOT "${FETCHCONTENT_SOURCE_D
 endif ()
 
 # Expose header-only + lightweight shared core utilities (process isolation, build stamps, contract)
+set(AC_CORE_SOURCE_DIR "${CMAKE_CURRENT_SOURCE_DIR}" CACHE INTERNAL "Path to ac-recomp-core root")
+include("${CMAKE_CURRENT_SOURCE_DIR}/cmake/ac_core_build_stamp.cmake")
+
 add_library(ac_core INTERFACE)
 add_library(ac::core ALIAS ac_core)
 target_include_directories(ac_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")

@@ -1,11 +1,15 @@
 #pragma once
 
+#include <filesystem>
 #include <string>
 #include <string_view>
 
 #ifdef _WIN32
 #ifndef WIN32_LEAN_AND_MEAN
 #define WIN32_LEAN_AND_MEAN
+#endif
+#ifndef NOMINMAX
+#define NOMINMAX
 #endif
 #include <Windows.h>
 #endif
@@ -50,11 +54,46 @@ class GameSessionGuard {
 #endif
   }
 
-  // Ensures DLLs are loaded strictly from the game's own install directory (prevents Streamline/
-  // NGX/FSR/XeSS/Agility DLL cross-contamination between games).
+  // Locks DLL search order to the game's own install directory, System32, and explicitly
+  // registered local runtime subdirectories (streamline/, fidelityfx/, xess/, D3D12/).
+  // Removes CWD and PATH from DLL resolution so sibling game installs never cross-contaminate.
   static void LockDllSearchOrder() {
 #ifdef _WIN32
-    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_APPLICATION_DIR | LOAD_LIBRARY_SEARCH_SYSTEM32);
+    SetDefaultDllDirectories(LOAD_LIBRARY_SEARCH_APPLICATION_DIR |
+                             LOAD_LIBRARY_SEARCH_USER_DIRS |
+                             LOAD_LIBRARY_SEARCH_SYSTEM32);
+    wchar_t exe_buf[MAX_PATH * 4] = {};
+    const DWORD len = GetModuleFileNameW(nullptr, exe_buf, static_cast<DWORD>(std::size(exe_buf)));
+    if (len == 0 || len >= std::size(exe_buf)) {
+      return;
+    }
+    const std::filesystem::path exe_dir = std::filesystem::path(exe_buf).parent_path();
+    constexpr const wchar_t* kRuntimeSubdirs[] = {
+        L"streamline",
+        L"fidelityfx",
+        L"xess",
+        L"D3D12",
+    };
+    for (const wchar_t* subdir : kRuntimeSubdirs) {
+      const std::filesystem::path full = exe_dir / subdir;
+      std::error_code ec;
+      if (std::filesystem::is_directory(full, ec)) {
+        AddDllDirectory(full.c_str());
+      }
+    }
+#endif
+  }
+
+  static void ShowAlreadyRunningDialog(const wchar_t* title) {
+#ifdef _WIN32
+    MessageBoxW(
+        nullptr,
+        L"Another Armored Core recompilation is already running.\n\n"
+        L"Please close the active game before launching another title to avoid GPU/VRAM contention.",
+        title ? title : L"Armored Core Recomp",
+        MB_OK | MB_ICONWARNING | MB_TOPMOST);
+#else
+    (void)title;
 #endif
   }
 

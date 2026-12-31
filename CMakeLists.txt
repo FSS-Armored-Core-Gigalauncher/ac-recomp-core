@@ -1,0 +1,20 @@
+cmake_minimum_required(VERSION 3.25)
+project(ac_recomp_core VERSION 0.1.0 LANGUAGES CXX)
+
+include(FetchContent)
+
+# Pinned rexglue-sdk fss/0.15 commit SHA (updated exclusively via scripts/pin-core.ps1)
+set(AC_CORE_REXGLUE_GIT_REPO "https://github.com/ORG_PLACEHOLDER/rexglue-sdk.git"
+    CACHE STRING "Git URL for unified FSS rexglue-sdk fork")
+set(AC_CORE_REXGLUE_GIT_TAG "1c92747"
+    CACHE STRING "Pinned full SHA of rexglue-sdk fss/0.15")
+
+if (DEFINED FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK AND NOT "${FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK}" STREQUAL "")
+  message(STATUS "[ac-recomp-core] REXGLUE OVERRIDE ACTIVE: ${FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK} (pinned=${AC_CORE_REXGLUE_GIT_TAG})")
+endif ()
+
+# Expose header-only + lightweight shared core utilities (process isolation, build stamps, contract)
+add_library(ac_core INTERFACE)
+add_library(ac::core ALIAS ac_core)
+target_include_directories(ac_core INTERFACE "${CMAKE_CURRENT_SOURCE_DIR}/include")
+target_compile_features(ac_core INTERFACE cxx_std_23)

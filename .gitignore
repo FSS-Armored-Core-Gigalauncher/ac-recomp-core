@@ -1,0 +1,7 @@
+out/
+build/
+.vs/
+.vscode/
+compile_commands.json
+*.log
+*.pdb

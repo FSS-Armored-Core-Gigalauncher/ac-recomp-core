@@ -6,7 +6,7 @@ include(FetchContent)
 # Pinned rexglue-sdk fss/0.15 commit SHA (updated exclusively via scripts/pin-core.ps1)
 set(AC_CORE_REXGLUE_GIT_REPO "https://github.com/FSS-Armored-Core-Gigalauncher/rexglue-sdk.git"
     CACHE STRING "Git URL for unified FSS rexglue-sdk fork")
-set(AC_CORE_REXGLUE_GIT_TAG "1efde2c8ef79b2643f939d984a71948e92ff0b34"
+set(AC_CORE_REXGLUE_GIT_TAG "34835abdcf9767c87ebc093ec8ea00a7b12105c7"
     CACHE STRING "Pinned full SHA of rexglue-sdk fss/0.15")
 
 if (DEFINED FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK AND NOT "${FETCHCONTENT_SOURCE_DIR_REXGLUE_SDK}" STREQUAL "")

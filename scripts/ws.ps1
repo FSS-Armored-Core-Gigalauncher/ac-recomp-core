@@ -3,6 +3,7 @@ $Repos = @(
     @{ Name = "ac-launcher";    Path = "D:\AC-Recomp\ac-launcher" },
     @{ Name = "ac-recomp-core"; Path = "D:\AC-Recomp\ac-recomp-core" },
     @{ Name = "rexglue-sdk";    Path = "D:\AC-Recomp\rexglue-sdk" },
+    @{ Name = "ac4-recomp";     Path = "D:\Armored Core 4 Port" },
     @{ Name = "acfa-recomp";    Path = "D:\AC For Answer PC port" },
     @{ Name = "acvd-recomp";    Path = "D:\AC Verdict Day Recomp" }
 )
